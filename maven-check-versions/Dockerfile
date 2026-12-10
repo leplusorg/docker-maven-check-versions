@@ -1,4 +1,4 @@
-FROM maven:3.10.0@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c
+FROM maven:3.10.2@sha256:6cf6dbf7adbc1b36134edad7a1f0f0b3c1b2426f0ad9d1816e8aced6cee814c8
 
 HEALTHCHECK NONE
 
