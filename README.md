@@ -3,11 +3,11 @@
 Multi-platform Docker container to run the Maven Versions plugin.
 
 [![Dockerfile](https://img.shields.io/badge/GitHub-Dockerfile-blue)](maven-check-versions/Dockerfile)
-[![Docker Build](https://github.com/leplusorg/docker-maven-check-versions/workflows/Docker/badge.svg)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Docker")
+[![Docker Build](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/docker-build-push.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Docker"+branch:main)
 [![Docker Stars](https://img.shields.io/docker/stars/leplusorg/maven-check-versions)](https://hub.docker.com/r/leplusorg/maven-check-versions)
 [![Docker Pulls](https://img.shields.io/docker/pulls/leplusorg/maven-check-versions)](https://hub.docker.com/r/leplusorg/maven-check-versions)
 [![Docker Version](https://img.shields.io/github/v/release/leplusorg/docker-maven-check-versions?sort=semver)](https://hub.docker.com/r/leplusorg/maven-check-versions)
-[![OpenSSF Best Practices](https://bestpractices.coreinfrastructure.org/projects/10080/badge)](https://bestpractices.coreinfrastructure.org/projects/10080)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10080/badge)](https://www.bestpractices.dev/projects/10080)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/leplusorg/docker-maven-check-versions/badge)](https://securityscorecards.dev/viewer/?uri=github.com/leplusorg/docker-maven-check-versions)
 
 ## Purpose
