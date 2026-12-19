@@ -15,4 +15,9 @@ services:
         MAVEN_CLI_OPTS="-DprocessDependencyManagementTransitive=false \"-Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\\d+,(?i).+-rc\\d+\""
         echo "<project><modelVersion>4.0.0</modelVersion><groupId>foo</groupId><artifactId>bar</artifactId><version>1</version><prerequisites><maven>2.0.2</maven></prerequisites></project>" > pom.xml
         /opt/maven-check-versions.sh
+        # Check again with a Maven wrapper validating the distribution checksum.
+        mvn --batch-mode --quiet org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dtype=only-script -Dmaven=3.9.11
+        url="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip"
+        echo "distributionSha256Sum=$$(curl -fsSL "$${url}" | sha256sum | cut -d " " -f 1)" >> .mvn/wrapper/maven-wrapper.properties
+        /opt/maven-check-versions.sh
       '

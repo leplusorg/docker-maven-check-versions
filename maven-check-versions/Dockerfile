@@ -4,6 +4,14 @@ HEALTHCHECK NONE
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
+# The Maven wrapper (mvnw) needs unzip to install the .zip distribution whose
+# checksum is in maven-wrapper.properties. Without unzip, it downloads the
+# .tar.gz distribution instead, which fails the checksum validation.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip=6.0-29ubuntu1 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY maven-check-versions.sh /opt/maven-check-versions.sh
 
 RUN chmod ugo+rx /opt/maven-check-versions.sh

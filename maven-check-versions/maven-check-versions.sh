@@ -95,4 +95,10 @@ rc=0
 		fi
 	done
 
-exit ${rc}
+# The exit code is the number of problems found. Exit codes wrap around at
+# 256 (so 256 problems would exit with 0), hence the cap.
+if [ "${rc}" -gt 255 ]; then
+	rc=255
+fi
+
+exit "${rc}"

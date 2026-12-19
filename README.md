@@ -1,9 +1,12 @@
 # Maven Check Versions
 
-Multi-platform Docker container to run the Maven Versions plugin.
+Multi-platform Docker image and GitHub Action to find outdated Maven dependencies, plugins and properties, using the Versions Maven plugin.
+
+Use it as a [GitHub Action](#github) or as a [Docker image](https://hub.docker.com/r/leplusorg/maven-check-versions).
 
 [![Dockerfile](https://img.shields.io/badge/GitHub-Dockerfile-blue)](maven-check-versions/Dockerfile)
 [![Docker Build](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/docker-build-push.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Docker"+branch:main)
+[![Action Test](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/action-test.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Action%20Test"+branch:main)
 [![Docker Stars](https://img.shields.io/docker/stars/leplusorg/maven-check-versions)](https://hub.docker.com/r/leplusorg/maven-check-versions)
 [![Docker Pulls](https://img.shields.io/docker/pulls/leplusorg/maven-check-versions)](https://hub.docker.com/r/leplusorg/maven-check-versions)
 [![Docker Version](https://img.shields.io/github/v/release/leplusorg/docker-maven-check-versions?sort=semver)](https://hub.docker.com/r/leplusorg/maven-check-versions)
@@ -44,7 +47,9 @@ The script uses the [Versions plugin](https://www.mojohaus.org/versions-maven-pl
 
 ## GitHub
 
-To use this container in a GitHub worklow, add the following action file `.github/workflows/maven-check-versions.yml` to your project:
+This repository is also a GitHub Action. To check the versions in a GitHub
+workflow, add the following file `.github/workflows/maven-check-versions.yml`
+to your project:
 
 ```yaml
 ---
@@ -60,16 +65,70 @@ permissions: {}
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the workflow token in .git/config, where the container
+          # could read it from the mounted workspace.
+          persist-credentials: false
       - name: Check the versions
-        uses: docker://leplusorg/maven-check-versions:3.9.11@sha256:abdd53328be1c87d7bf21b868d47d7934b28dfc66e168d9625877616ab14d6da
-        env:
-          MAVEN_CLI_EXTRA_OPTS: "-DprocessDependencyManagementTransitive=false '-Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\\d+,(?i).+-rc\\d+'"
+        uses: leplusorg/docker-maven-check-versions@v3.10.2
+        with:
+          ignore: |
+            (?i).+-(alpha|beta).+
+            (?i).+-m\d+
+            (?i).+-rc\d+
 ```
 
 This way the action can be triggered manually and otherwise it runs
-automatically once per week.
+automatically once per week. The step fails when newer versions of
+dependencies, plugins or properties are available (or when Maven reports an
+error), and the details are in its log.
+
+The project is mounted read-only into the container, which runs as the
+image's own user and doesn't receive the workflow's environment or secrets.
+If your project uses an old Maven wrapper that downloads
+`.mvn/wrapper/maven-wrapper.jar` on first use, commit that file or switch to
+the script-only wrapper, since the wrapper cannot write into the project.
+
+### Inputs
+
+| Input               | Required | Default                                         | Description                                                                                                                                       |
+| ------------------- | -------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `working-directory` | no       | `.`                                             | Directory of the `pom.xml` to check, relative to the workspace.                                                                                   |
+| `ignore`            | no       |                                                 | Regular expressions of versions to ignore (see [Ignoring versions](#ignoring-versions)), separated by commas or newlines. Spaces are not allowed. |
+| `extra-opts`        | no       | `-DprocessDependencyManagementTransitive=false` | Extra Maven options, separated by spaces (quotes are not interpreted).                                                                            |
+| `version`           | no       | pinned release                                  | Tag of the `leplusorg/maven-check-versions` image to run, e.g. `3.10.2`.                                                                          |
+| `network`           | no       | `default`                                       | Docker network mode. Maven needs the network to download the plugins and the version metadata.                                                    |
+
+### Choosing the version
+
+The action runs the `leplusorg/maven-check-versions` image matching the
+release you pin it to: `leplusorg/docker-maven-check-versions@v3.10.2` runs
+image `leplusorg/maven-check-versions:3.10.2`, which comes with Maven 3.10.2
+(unless your project has a Maven wrapper). The action reads the version from
+its own code (the base image version in
+[`maven-check-versions/Dockerfile`](maven-check-versions/Dockerfile), which is
+also what names each release), so pinning to the release's full commit SHA
+works the same way and is the safest option, since a SHA cannot be moved like
+a tag can:
+
+```yaml
+- uses: leplusorg/docker-maven-check-versions@<full commit SHA of the release> # v3.10.2
+```
+
+Dependabot or Renovate can then update the pin (using the trailing
+`# v3.10.2` comment) with nothing else to keep in sync. A commit that is not a
+release (for example a branch, or `@main`) runs the image named by its own
+`maven-check-versions/Dockerfile`, falling back to the `latest` image with a
+warning if that version has not been released yet. You can always select a
+specific tag explicitly with the `version` input.
+
+The action uses Docker and therefore requires a Linux runner (for example
+`ubuntu-latest`) with Docker available, which is the case for GitHub-hosted
+Linux runners.
 
 ## GitLab
 
@@ -82,7 +141,7 @@ maven check versions:
   script:
     - "/opt/maven-check-versions.sh"
   variables:
-    MAVEN_CLI_EXTRA_OPTS: "-DprocessDependencyManagementTransitive=false '-Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\\d+,(?i).+-rc\\d+'"
+    MAVEN_CLI_EXTRA_OPTS: "-DprocessDependencyManagementTransitive=false -Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\\d+,(?i).+-rc\\d+"
 ```
 
 ## Ignoring versions
@@ -93,9 +152,12 @@ You can define which versions should be ignored using the
 set `maven.version.ignore` inside the Docker container, you need to
 override the default `MAVEN_CLI_EXTRA_OPTS` OS environment variable which
 will be passed to the maven CLI command. For example, you can set
-`MAVEN_CLI_EXTRA_OPTS` to `-DprocessDependencyManagementTransitive=false -Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\\d+,(?i).+-rc\\d+`
-to ignore transitive dependencies and all alpha, beta, mark or release
-candidate versions.
+`MAVEN_CLI_EXTRA_OPTS` to `-DprocessDependencyManagementTransitive=false -Dmaven.version.ignore=(?i).+-(alpha|beta).+,(?i).+-m\d+,(?i).+-rc\d+`
+to ignore transitive dependencies and all alpha, beta, milestone or release
+candidate versions. The value is split on spaces and quotes are not
+interpreted, so don't quote the individual options and don't use spaces
+inside them. With the GitHub Action, use its `ignore` input instead (see
+[GitHub](#github)).
 
 ## Manually using Docker
 

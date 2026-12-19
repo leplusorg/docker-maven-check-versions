@@ -1,0 +1,71 @@
+---
+name: Action Test
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  schedule:
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  action-test:
+    name: Test the GitHub Action
+    runs-on: ubuntu-latest
+    permissions:
+      # Required to clone the repo so the local action can be used.
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Create a sample project with an outdated dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\n\t'
+          mkdir sample
+          cat > sample/pom.xml << 'EOF'
+          <project>
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>org.example</groupId>
+            <artifactId>sample</artifactId>
+            <version>1</version>
+            <prerequisites>
+              <maven>3.6.3</maven>
+            </prerequisites>
+            <dependencies>
+              <dependency>
+                <groupId>junit</groupId>
+                <artifactId>junit</artifactId>
+                <version>4.12</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+      - name: Check the versions of the sample project
+        id: outdated
+        continue-on-error: true
+        uses: $/
+        with:
+          working-directory: sample
+      - name: Check that the outdated dependency was reported
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.outdated.outcome }}
+        run: |
+          set -euo pipefail
+          IFS=$'\n\t'
+          test "${OUTCOME}" = failure
+      - name: Check the versions while ignoring the newer versions
+        uses: $/
+        with:
+          working-directory: sample
+          ignore: |
+            4\.13
+            4\.13[.-].+
