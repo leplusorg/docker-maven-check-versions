@@ -1,8 +1,8 @@
 ---
 name: Maven Check Versions
 description: >-
-  Fail when newer versions of Maven dependencies, plugins or properties are
-  available, using a sandboxed, signed leplusorg/maven-check-versions image.
+  Fail on newer Maven dependency, plugin or property versions, in a sandboxed,
+  signed leplusorg/maven-check-versions image.
 author: Thomas Leplus
 branding:
   icon: package
