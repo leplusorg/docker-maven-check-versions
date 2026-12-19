@@ -1,6 +1,8 @@
 # Maven Check Versions
 
-Multi-platform Docker container to run the Maven Versions plugin.
+Multi-platform Docker image and GitHub Action to find outdated Maven dependencies, plugins and properties, using the Versions Maven plugin.
+
+Use it as a [GitHub Action](#github) or as a [Docker image](https://hub.docker.com/r/leplusorg/maven-check-versions).
 
 [![Dockerfile](https://img.shields.io/badge/GitHub-Dockerfile-blue)](maven-check-versions/Dockerfile)
 [![Docker Build](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/docker-build-push.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Docker"+branch:main)
