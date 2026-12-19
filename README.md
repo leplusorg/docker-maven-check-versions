@@ -75,7 +75,7 @@ jobs:
           # could read it from the mounted workspace.
           persist-credentials: false
       - name: Check the versions
-        uses: leplusorg/docker-maven-check-versions@v3.10.3
+        uses: leplusorg/docker-maven-check-versions@ff9fa36866d8f207cdb5d03738dd9a90b0908be1 # v3.10.3
         with:
           ignore: |
             (?i).+-(alpha|beta).+
@@ -106,18 +106,18 @@ the script-only wrapper, since the wrapper cannot write into the project.
 
 ### Choosing the version
 
-The action runs the `leplusorg/maven-check-versions` image matching the
-release you pin it to: `leplusorg/docker-maven-check-versions@v3.10.3` runs
-image `leplusorg/maven-check-versions:3.10.3`, which comes with Maven 3.10.3
-(unless your project has a Maven wrapper). The action reads the version from
-its own code (the base image version in
+The action runs the `leplusorg/maven-check-versions` image matching the release
+you pin it to: `leplusorg/docker-maven-check-versions@v3.10.3` runs image
+`leplusorg/maven-check-versions:3.10.3`, which comes with Maven 3.10.3 (unless
+your project has a Maven wrapper). The action reads the version from its own
+code (the base image version in
 [`maven-check-versions/Dockerfile`](maven-check-versions/Dockerfile), which is
 also what names each release), so pinning to the release's full commit SHA
-works the same way and is the safest option, since a SHA cannot be moved like
-a tag can:
+works the same way and is the safest option, since a SHA cannot be moved like a
+tag can. That is the form the examples above use:
 
 ```yaml
-- uses: leplusorg/docker-maven-check-versions@<full commit SHA of the release> # v3.10.3
+- uses: leplusorg/docker-maven-check-versions@ff9fa36866d8f207cdb5d03738dd9a90b0908be1 # v3.10.3
 ```
 
 Dependabot or Renovate can then update the pin (using the trailing
