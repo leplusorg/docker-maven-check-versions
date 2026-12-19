@@ -1,0 +1,126 @@
+---
+name: Maven Check Versions
+description: >-
+  Fail when newer versions of Maven dependencies, plugins or properties are
+  available, using a sandboxed, signed leplusorg/maven-check-versions image.
+author: Thomas Leplus
+branding:
+  icon: package
+  color: blue
+
+inputs:
+  working-directory:
+    description: >-
+      Directory of the pom.xml to check, relative to the workspace
+      ($GITHUB_WORKSPACE). Defaults to the workspace root. A Maven wrapper
+      (mvnw) next to the pom.xml is used if present.
+    required: false
+    default: "."
+  ignore:
+    description: >-
+      Regular expressions of versions to ignore (the maven.version.ignore
+      property), separated by commas or newlines, for example
+      "(?i).+-(alpha|beta).+". Spaces are not allowed.
+    required: false
+    default: ""
+  extra-opts:
+    description: >-
+      Extra options for the Maven command line, separated by spaces (quotes
+      are not interpreted).
+    required: false
+    default: -DprocessDependencyManagementTransitive=false
+  version:
+    description: >-
+      Tag of the leplusorg/maven-check-versions image to run, for example
+      "3.10.2". Defaults to the version of the action itself, whether it is
+      pinned by tag or by commit SHA, falling back to "latest" if that image
+      is not published.
+    required: false
+    default: ""
+  network:
+    description: >-
+      Docker network mode for the container. Maven downloads the plugins and
+      the version metadata, so the network is required.
+    required: false
+    default: default
+
+runs:
+  using: composite
+  steps:
+    - name: Check the Maven versions
+      shell: bash
+      # The inputs are exposed as environment variables and never interpolated
+      # into the script below, so an input value cannot inject a command into
+      # the runner's shell.
+      env:
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_EXTRA_OPTS: ${{ inputs.extra-opts }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_NETWORK: ${{ inputs.network }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        IFS=$'\n\t'
+
+        # Resolve which image tag to run. Explicit "version" wins; otherwise
+        # read it from the FROM line of the Dockerfile in the action's own
+        # checkout, exactly like the release workflow does. That way the
+        # version follows the action's code, so a release tag and the commit
+        # SHA of that release both run the same image, and the GitHub release
+        # and Docker Hub versions stay in lock-step.
+        version="${INPUT_VERSION}"
+        derived=false
+        if [ -z "${version}" ]; then
+          version="$(\grep -e '^FROM' "${ACTION_PATH}/maven-check-versions/Dockerfile" 2>/dev/null | \head -n 1 | \sed -e 's/@.*$//; s/^.*://;' || true)"
+          if ! printf '%s' "${version}" | \grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            version="latest"
+          fi
+          derived=true
+        fi
+
+        # Reject anything that is not a valid Docker tag so the value can never
+        # turn into extra "docker run" arguments.
+        if ! printf '%s' "${version}" | \grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]*$'; then
+          echo "::error::Invalid version '${version}'." >&2
+          exit 1
+        fi
+
+        image="leplusorg/maven-check-versions:${version}"
+
+        # A derived version may not be published yet, for example on a pull
+        # request that bumps the base image before its release exists. Only
+        # in that case, fall back to the latest released image.
+        if [ "${derived}" = true ] && [ "${version}" != latest ] && ! docker pull --quiet "${image}" > /dev/null; then
+          echo "::warning::Image ${image} is not available, using leplusorg/maven-check-versions:latest instead." >&2
+          image="leplusorg/maven-check-versions:latest"
+        fi
+
+        # The image splits MAVEN_CLI_EXTRA_OPTS on spaces, so the ignore
+        # patterns are joined with commas into a single option.
+        extra_opts="${INPUT_EXTRA_OPTS}"
+        if [ -n "${INPUT_IGNORE}" ]; then
+          ignore="$(printf '%s' "${INPUT_IGNORE}" | \tr -s '\r\n' ',,' | \sed -E -e 's/[[:blank:]]*,[[:blank:]]*/,/g; s/^[[:blank:]]+//; s/[[:blank:]]+$//; s/^,//; s/,$//')"
+          case "${ignore}" in
+            *[[:space:]]*)
+              echo "::error::The 'ignore' patterns cannot contain spaces." >&2
+              exit 1
+              ;;
+          esac
+          extra_opts="${extra_opts} -Dmaven.version.ignore=${ignore}"
+        fi
+        export MAVEN_CLI_EXTRA_OPTS="${extra_opts}"
+
+        # The workspace is mounted read-only: checking the versions doesn't
+        # need to modify the project. The container runs as the image's own
+        # user and only receives the settings below (and RUNNER_DEBUG, to
+        # honor the runner's debug mode), not the workflow's environment or
+        # secrets.
+        docker run --rm \
+          --network "${INPUT_NETWORK}" \
+          --security-opt no-new-privileges \
+          --volume "${GITHUB_WORKSPACE}:/opt/project:ro" \
+          --workdir "/opt/project/${INPUT_WORKING_DIRECTORY}" \
+          --env MAVEN_CLI_EXTRA_OPTS \
+          --env RUNNER_DEBUG \
+          "${image}"
