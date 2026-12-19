@@ -5,6 +5,7 @@ Multi-platform Docker image and GitHub Action to find outdated Maven dependencie
 Use it as a [GitHub Action](#github) or as a [Docker image](https://hub.docker.com/r/leplusorg/maven-check-versions).
 
 [![Dockerfile](https://img.shields.io/badge/GitHub-Dockerfile-blue)](maven-check-versions/Dockerfile)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub-Marketplace-blue)](https://github.com/marketplace/actions/maven-check-versions)
 [![Docker Build](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/docker-build-push.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Docker"+branch:main)
 [![Action Test](https://github.com/leplusorg/docker-maven-check-versions/actions/workflows/action-test.yml/badge.svg?branch=main)](https://github.com/leplusorg/docker-maven-check-versions/actions?query=workflow:"Action%20Test"+branch:main)
 [![Docker Stars](https://img.shields.io/docker/stars/leplusorg/maven-check-versions)](https://hub.docker.com/r/leplusorg/maven-check-versions)
