@@ -32,7 +32,7 @@ inputs:
   version:
     description: >-
       Tag of the leplusorg/maven-check-versions image to run, for example
-      "3.10.2". Defaults to the version of the action itself, whether it is
+      "3.10.3". Defaults to the version of the action itself, whether it is
       pinned by tag or by commit SHA, falling back to "latest" if that image
       is not published.
     required: false
