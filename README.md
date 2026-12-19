@@ -74,7 +74,7 @@ jobs:
           # could read it from the mounted workspace.
           persist-credentials: false
       - name: Check the versions
-        uses: leplusorg/docker-maven-check-versions@v3.10.2
+        uses: leplusorg/docker-maven-check-versions@v3.10.3
         with:
           ignore: |
             (?i).+-(alpha|beta).+
@@ -100,14 +100,14 @@ the script-only wrapper, since the wrapper cannot write into the project.
 | `working-directory` | no       | `.`                                             | Directory of the `pom.xml` to check, relative to the workspace.                                                                                   |
 | `ignore`            | no       |                                                 | Regular expressions of versions to ignore (see [Ignoring versions](#ignoring-versions)), separated by commas or newlines. Spaces are not allowed. |
 | `extra-opts`        | no       | `-DprocessDependencyManagementTransitive=false` | Extra Maven options, separated by spaces (quotes are not interpreted).                                                                            |
-| `version`           | no       | pinned release                                  | Tag of the `leplusorg/maven-check-versions` image to run, e.g. `3.10.2`.                                                                          |
+| `version`           | no       | pinned release                                  | Tag of the `leplusorg/maven-check-versions` image to run, e.g. `3.10.3`.                                                                          |
 | `network`           | no       | `default`                                       | Docker network mode. Maven needs the network to download the plugins and the version metadata.                                                    |
 
 ### Choosing the version
 
 The action runs the `leplusorg/maven-check-versions` image matching the
-release you pin it to: `leplusorg/docker-maven-check-versions@v3.10.2` runs
-image `leplusorg/maven-check-versions:3.10.2`, which comes with Maven 3.10.2
+release you pin it to: `leplusorg/docker-maven-check-versions@v3.10.3` runs
+image `leplusorg/maven-check-versions:3.10.3`, which comes with Maven 3.10.3
 (unless your project has a Maven wrapper). The action reads the version from
 its own code (the base image version in
 [`maven-check-versions/Dockerfile`](maven-check-versions/Dockerfile), which is
@@ -116,11 +116,11 @@ works the same way and is the safest option, since a SHA cannot be moved like
 a tag can:
 
 ```yaml
-- uses: leplusorg/docker-maven-check-versions@<full commit SHA of the release> # v3.10.2
+- uses: leplusorg/docker-maven-check-versions@<full commit SHA of the release> # v3.10.3
 ```
 
 Dependabot or Renovate can then update the pin (using the trailing
-`# v3.10.2` comment) with nothing else to keep in sync. A commit that is not a
+`# v3.10.3` comment) with nothing else to keep in sync. A commit that is not a
 release (for example a branch, or `@main`) runs the image named by its own
 `maven-check-versions/Dockerfile`, falling back to the `latest` image with a
 warning if that version has not been released yet. You can always select a
