@@ -69,3 +69,60 @@ jobs:
           ignore: |
             4\.13
             4\.13[.-].+
+
+  published-action-test:
+    name: Test the published GitHub Action
+    runs-on: ubuntu-latest
+    permissions:
+      # Required to clone the repo so the action has files to work on.
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Create a sample project with an outdated dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\n\t'
+          mkdir sample
+          cat > sample/pom.xml << 'EOF'
+          <project>
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>org.example</groupId>
+            <artifactId>sample</artifactId>
+            <version>1</version>
+            <prerequisites>
+              <maven>3.6.3</maven>
+            </prerequisites>
+            <dependencies>
+              <dependency>
+                <groupId>junit</groupId>
+                <artifactId>junit</artifactId>
+                <version>4.12</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+      - name: Check the versions of the sample project
+        id: outdated
+        continue-on-error: true
+        uses: leplusorg/docker-maven-check-versions@v3.10.3
+        with:
+          working-directory: sample
+      - name: Check that the outdated dependency was reported
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.outdated.outcome }}
+        run: |
+          set -euo pipefail
+          IFS=$'\n\t'
+          test "${OUTCOME}" = failure
+      - name: Check the versions while ignoring the newer versions
+        uses: leplusorg/docker-maven-check-versions@v3.10.3
+        with:
+          working-directory: sample
+          ignore: |
+            4\.13
+            4\.13[.-].+
